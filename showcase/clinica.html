@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Clínica Aurum — Medicina estética de alto padrão</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #f5f0e8;
+    color: #2a221c;
+    line-height: 1.5;
+  }
+  .serif { font-family: 'Cormorant Garamond', serif; font-weight: 400; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+  .nav {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 28px 32px; max-width: 1200px; margin: 0 auto;
+  }
+  .brand { font-family: 'Cormorant Garamond', serif; font-size: 28px; letter-spacing: 0.18em; }
+  .nav-links { display: flex; gap: 32px; font-size: 13px; letter-spacing: 0.06em; }
+  .nav-cta {
+    padding: 12px 22px; border: 1px solid #2a221c; border-radius: 999px;
+    font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+  }
+  .hero {
+    display: grid; grid-template-columns: 1.1fr 1fr; gap: 60px;
+    padding: 60px 32px 100px; max-width: 1200px; margin: 0 auto; align-items: center;
+  }
+  h1 {
+    font-family: 'Cormorant Garamond', serif; font-weight: 300;
+    font-size: 88px; line-height: 0.95; letter-spacing: -0.02em; margin: 0;
+  }
+  h1 em { color: #b08862; font-weight: 400; }
+  .lede { margin-top: 28px; font-size: 16px; max-width: 42ch; color: #5a4d40; }
+  .actions { margin-top: 36px; display: flex; gap: 14px; }
+  .btn-pri {
+    background: #2a221c; color: #f5f0e8;
+    padding: 16px 26px; border-radius: 999px;
+    font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase;
+  }
+  .btn-sec {
+    border: 1px solid #2a221c; padding: 16px 26px; border-radius: 999px;
+    font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase;
+  }
+  .hero-img {
+    aspect-ratio: 3/4;
+    background: linear-gradient(135deg, #d9c4a8 0%, #b08862 100%);
+    border-radius: 200px 200px 8px 8px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-img::before {
+    content: ""; position: absolute; inset: 24px;
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 180px 180px 4px 4px;
+  }
+  .hero-img-label {
+    position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
+    color: rgba(255,255,255,0.7); font-family: monospace; font-size: 10px;
+    letter-spacing: 0.15em;
+  }
+  .strip {
+    background: #2a221c; color: #d9c4a8;
+    padding: 28px; text-align: center;
+    font-family: 'Cormorant Garamond', serif; font-size: 22px; font-style: italic;
+  }
+  .services { padding: 100px 32px; max-width: 1200px; margin: 0 auto; }
+  .services h2 { font-family: 'Cormorant Garamond', serif; font-weight: 300; font-size: 56px; max-width: 14ch; line-height: 1; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: #d9c9b5; margin-top: 60px; border: 1px solid #d9c9b5; }
+  .card { background: #f5f0e8; padding: 36px 28px; min-height: 220px; }
+  .card .num { font-family: monospace; font-size: 11px; letter-spacing: 0.12em; color: #b08862; }
+  .card h3 { font-family: 'Cormorant Garamond', serif; font-weight: 400; font-size: 28px; margin: 14px 0 10px; }
+  .card p { font-size: 13px; color: #5a4d40; }
+  .footer { padding: 60px 32px; border-top: 1px solid #d9c9b5; max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; font-size: 12px; letter-spacing: 0.08em; }
+</style>
+</head>
+<body>
+<div class="nav">
+  <div class="brand">AURUM</div>
+  <div class="nav-links">
+    <a href="#">Tratamentos</a><a href="#">Equipe</a><a href="#">Cases</a><a href="#">Contato</a>
+  </div>
+  <a class="nav-cta" href="#">Agendar consulta</a>
+</div>
+
+<div class="hero">
+  <div>
+    <div style="font-family: monospace; font-size: 11px; letter-spacing: 0.18em; color: #b08862; margin-bottom: 24px;">— EST. 2014 · JARDINS, SP</div>
+    <h1>A medicina <em>estética</em><br/>como deveria ser:<br/>discreta &amp; rara.</h1>
+    <p class="lede">Uma clínica de protocolo individualizado, equipe dedicada e resultados que respeitam a sua identidade. Atendemos por agendamento privado.</p>
+    <div class="actions">
+      <a class="btn-pri" href="#">Reservar avaliação</a>
+      <a class="btn-sec" href="#">Conhecer a clínica</a>
+    </div>
+  </div>
+  <div class="hero-img">
+    <div class="hero-img-label">[ RETRATO · IMAGEM CLÍNICA ]</div>
+  </div>
+</div>
+
+<div class="strip">"Beleza não é ruído. É presença." — Dra. Camila Lessa</div>
+
+<div class="services">
+  <h2>Protocolos exclusivos<br/><em style="font-style: italic; color: #b08862;">desenhados para você.</em></h2>
+  <div class="grid">
+    <div class="card"><div class="num">PROTOCOLO 01</div><h3>Bioestimulação facial</h3><p>Estímulo natural de colágeno com tecnologia injetável de última geração. Resultado progressivo, longa duração.</p></div>
+    <div class="card"><div class="num">PROTOCOLO 02</div><h3>Harmonização premium</h3><p>Estudo facial milimétrico baseado em proporções áureas. Sutileza acima de tudo.</p></div>
+    <div class="card"><div class="num">PROTOCOLO 03</div><h3>Skinbooster nobre</h3><p>Hidratação dérmica profunda com ativos de grau cosmético farmacêutico premium.</p></div>
+    <div class="card"><div class="num">PROTOCOLO 04</div><h3>Laser fracionado</h3><p>Renovação de pele com tecnologia europeia. Recuperação rápida, eficácia clínica comprovada.</p></div>
+    <div class="card"><div class="num">PROTOCOLO 05</div><h3>Fios PDO</h3><p>Lifting não-invasivo com fios de polidioxanona. Sustentação e contorno preservando expressão.</p></div>
+    <div class="card"><div class="num">PROTOCOLO 06</div><h3>Consultoria privada</h3><p>Plano anual de cuidado contínuo com avaliações trimestrais e protocolo personalizado.</p></div>
+  </div>
+</div>
+
+<div class="footer">
+  <span>AURUM CLÍNICA · CRM/SP 123.456</span>
+  <span>RUA OSCAR FREIRE, 000 · JARDINS · SP</span>
+  <span>+55 11 0000.0000</span>
+</div>
+</body>
+</html>

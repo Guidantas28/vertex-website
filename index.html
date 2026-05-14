@@ -1,0 +1,1926 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>VERTEX — Estrutura que gera clientes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  /* ---------- Tokens ---------- */
+  :root {
+    --bg: #0a0a0c;
+    --bg-1: #101013;
+    --bg-2: #16161b;
+    --bg-3: #1d1d23;
+    --line: #26262e;
+    --line-2: #34343d;
+    --ink: #f4f1ec;          /* warm off-white */
+    --ink-2: #c9c5bd;
+    --ink-3: #8a8680;
+    --ink-4: #5b5852;
+    --accent: #ED4B00;                 /* vertex orange */
+    --accent-2: #c63d00;               /* deeper */
+    --accent-soft: rgba(237, 75, 0, 0.12);
+    --green: oklch(0.78 0.14 145);
+
+    --serif: "Instrument Serif", "Times New Roman", serif;
+    --sans: "Geist", -apple-system, system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+
+    --maxw: 1280px;
+    --pad: clamp(20px, 4vw, 56px);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  html { background: var(--bg); }
+  body {
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--ink);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  img, svg { display: block; max-width: 100%; }
+  ::selection { background: var(--accent); color: #0a0a0c; }
+
+  /* ---------- Utilities ---------- */
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding-left: var(--pad); padding-right: var(--pad); }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 24px;
+    height: 1px;
+    background: var(--ink-4);
+  }
+  .accent { color: var(--accent); }
+  .serif { font-family: var(--serif); font-weight: 400; letter-spacing: -0.01em; }
+  .italic { font-style: italic; }
+  .mono { font-family: var(--mono); }
+
+  h1, h2, h3 { margin: 0; font-weight: 400; letter-spacing: -0.02em; }
+  p { margin: 0; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 22px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    transition: transform .2s ease, background .2s ease, color .2s ease, border-color .2s ease;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #0a0a0c;
+  }
+  .btn-primary:hover { background: #ff5a10; transform: translateY(-1px); }
+  .btn-ghost {
+    border: 1px solid var(--line-2);
+    color: var(--ink);
+  }
+  .btn-ghost:hover { border-color: var(--ink-3); }
+
+  .arrow { width: 14px; height: 14px; flex: 0 0 14px; }
+
+  /* ---------- Nav ---------- */
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: color-mix(in oklab, var(--bg) 80%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 68px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--sans);
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    font-size: 14px;
+  }
+  .brand-mark {
+    width: 22px; height: 22px;
+    display: grid; place-items: center;
+  }
+  .brand-mark svg { width: 22px; height: 22px; }
+  .nav-links { display: flex; gap: 28px; font-size: 13px; color: var(--ink-2); }
+  .nav-links a:hover { color: var(--ink); }
+  .nav-cta { display: flex; align-items: center; gap: 14px; }
+  .status-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--green) 25%, transparent);
+  }
+  .status-text { font-family: var(--mono); font-size: 11px; color: var(--ink-3); letter-spacing: 0.06em; }
+  @media (max-width: 820px) {
+    .nav-links { display: none; }
+  }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    position: relative;
+    padding: clamp(60px, 9vw, 120px) 0 clamp(40px, 6vw, 80px);
+    border-bottom: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .hero-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 80px 80px;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .hero-glow {
+    position: absolute;
+    width: 700px; height: 700px;
+    top: -200px; left: 50%; transform: translateX(-50%);
+    background: radial-gradient(circle, var(--accent-soft) 0%, transparent 60%);
+    pointer-events: none;
+    filter: blur(20px);
+  }
+  .hero-inner { position: relative; z-index: 2; }
+  .hero-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--mono); font-size: 11px; color: var(--ink-3);
+    letter-spacing: 0.1em;
+    padding-bottom: 28px;
+    border-bottom: 1px dashed var(--line-2);
+    margin-bottom: 56px;
+    text-transform: uppercase;
+  }
+  .hero-meta span { display: flex; gap: 8px; align-items: center; }
+
+  h1.hero-title {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(44px, 7.6vw, 112px);
+    line-height: 0.96;
+    letter-spacing: -0.025em;
+    max-width: 16ch;
+    color: var(--ink);
+    text-wrap: pretty;
+  }
+  .hero-title .em { font-style: italic; color: var(--accent); }
+  .hero-title .strike { position: relative; color: var(--ink-3); }
+  .hero-title .strike::after {
+    content: ""; position: absolute; left: -2%; right: -2%; top: 52%;
+    border-top: 2px solid var(--accent);
+    transform: rotate(-3deg);
+  }
+
+  .hero-sub {
+    margin-top: 36px;
+    max-width: 56ch;
+    font-size: clamp(16px, 1.4vw, 19px);
+    color: var(--ink-2);
+    line-height: 1.55;
+  }
+
+  .hero-actions {
+    margin-top: 44px;
+    display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+  }
+  .hero-actions .price-tag {
+    display: inline-flex; align-items: baseline; gap: 10px;
+    padding: 10px 16px;
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+    font-family: var(--mono); font-size: 12px;
+    color: var(--ink-2);
+  }
+  .price-tag .old { text-decoration: line-through; color: var(--ink-4); }
+  .price-tag .new { color: var(--accent); font-weight: 500; }
+
+  .hero-belt {
+    margin-top: 80px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .belt-cell {
+    padding: 28px 24px;
+    border-right: 1px solid var(--line);
+  }
+  .belt-cell:last-child { border-right: 0; }
+  .belt-num {
+    font-family: var(--serif);
+    font-size: clamp(32px, 3.4vw, 48px);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .belt-num .accent { font-style: italic; }
+  .belt-label {
+    margin-top: 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ink-3);
+  }
+  @media (max-width: 820px) {
+    .hero-belt { grid-template-columns: repeat(2, 1fr); }
+    .belt-cell:nth-child(2) { border-right: 0; }
+    .belt-cell:nth-child(1), .belt-cell:nth-child(2) { border-bottom: 1px solid var(--line); }
+  }
+
+  /* ---------- Section scaffolding ---------- */
+  section { position: relative; }
+  .section {
+    padding: clamp(80px, 10vw, 140px) 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .section-head {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 40px;
+    margin-bottom: 72px;
+  }
+  .section-head .eyebrow { align-self: start; padding-top: 8px; }
+  .section-title {
+    font-family: var(--serif);
+    font-size: clamp(34px, 5vw, 64px);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    text-wrap: pretty;
+  }
+  .section-title .em { font-style: italic; color: var(--accent); }
+  .section-lede {
+    margin-top: 20px;
+    font-size: 17px;
+    color: var(--ink-2);
+    max-width: 60ch;
+  }
+  @media (max-width: 820px) {
+    .section-head { grid-template-columns: 1fr; gap: 18px; margin-bottom: 48px; }
+  }
+
+  /* ---------- Logos (prova social) ---------- */
+  .logos-band {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    align-items: center;
+    gap: 24px;
+    padding: 32px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    margin-top: 40px;
+  }
+  .logo-cell {
+    font-family: var(--serif);
+    font-size: 22px;
+    color: var(--ink-3);
+    text-align: center;
+    letter-spacing: -0.01em;
+    opacity: 0.75;
+  }
+  @media (max-width: 820px) {
+    .logos-band { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  /* ---------- Stats massive ---------- */
+  .stats-massive {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+    border-top: 1px solid var(--line);
+  }
+  .stat-cell {
+    padding: 56px 32px;
+    border-right: 1px solid var(--line);
+  }
+  .stat-cell:last-child { border-right: 0; }
+  .stat-num {
+    font-family: var(--serif);
+    font-size: clamp(56px, 8vw, 128px);
+    line-height: 0.92;
+    letter-spacing: -0.03em;
+  }
+  .stat-num sup {
+    font-size: 0.4em;
+    color: var(--accent);
+    font-style: italic;
+    vertical-align: top;
+    margin-left: 4px;
+  }
+  .stat-text {
+    margin-top: 20px;
+    font-size: 15px;
+    color: var(--ink-2);
+    max-width: 30ch;
+  }
+  @media (max-width: 820px) {
+    .stats-massive { grid-template-columns: 1fr; }
+    .stat-cell { border-right: 0; border-bottom: 1px solid var(--line); }
+    .stat-cell:last-child { border-bottom: 0; }
+  }
+
+  /* ---------- Testimonials ---------- */
+  .testi-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 24px;
+    margin-top: 56px;
+  }
+  .testi {
+    border: 1px solid var(--line);
+    background: var(--bg-1);
+    border-radius: 16px;
+    padding: 28px;
+    display: flex; flex-direction: column;
+    gap: 24px;
+  }
+  .testi-quote {
+    font-family: var(--serif);
+    font-size: 22px;
+    line-height: 1.25;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    text-wrap: pretty;
+  }
+  .testi-quote .em { color: var(--accent); font-style: italic; }
+  .testi-foot {
+    display: flex; align-items: center; gap: 14px;
+    margin-top: auto;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+  }
+  .avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--bg-3);
+    display: grid; place-items: center;
+    font-family: var(--mono); font-size: 12px; color: var(--ink-2);
+    border: 1px solid var(--line-2);
+  }
+  .testi-name { font-size: 14px; color: var(--ink); }
+  .testi-role { font-size: 12px; color: var(--ink-3); font-family: var(--mono); }
+
+  /* WhatsApp print */
+  .wa {
+    background: linear-gradient(180deg, #0d1418, #0a1014);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .wa-head {
+    display: flex; align-items: center; gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--mono); font-size: 11px; color: var(--ink-3);
+    text-transform: uppercase; letter-spacing: 0.1em;
+  }
+  .wa-head .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+  .wa-msg {
+    align-self: flex-end;
+    max-width: 85%;
+    background: oklch(0.45 0.10 145);
+    color: #f4fff5;
+    padding: 10px 12px;
+    border-radius: 12px 12px 2px 12px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .wa-msg.them {
+    align-self: flex-start;
+    background: var(--bg-3);
+    color: var(--ink);
+    border-radius: 12px 12px 12px 2px;
+  }
+  .wa-time { font-family: var(--mono); font-size: 10px; color: var(--ink-4); margin-top: 2px; }
+
+  @media (max-width: 980px) {
+    .testi-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ---------- Problem ---------- */
+  .problems {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0;
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+  .problem {
+    padding: 36px 32px;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    gap: 22px;
+    align-items: flex-start;
+  }
+  .problem-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-4);
+    letter-spacing: 0.1em;
+    flex: 0 0 auto;
+    padding-top: 6px;
+  }
+  .problem-body h3 {
+    font-family: var(--serif);
+    font-size: 26px;
+    line-height: 1.1;
+    margin-bottom: 10px;
+    letter-spacing: -0.01em;
+  }
+  .problem-body p { color: var(--ink-2); font-size: 14px; }
+  .problem-x {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    border: 1px solid var(--line-2);
+    display: grid; place-items: center;
+    margin-top: 4px;
+    flex: 0 0 18px;
+  }
+  .problem-x::before, .problem-x::after {
+    content: ""; position: absolute;
+    width: 8px; height: 1px; background: var(--ink-3);
+  }
+  .problem-x { position: relative; }
+  .problem-x::before { transform: rotate(45deg); }
+  .problem-x::after { transform: rotate(-45deg); }
+  @media (max-width: 820px) {
+    .problems { grid-template-columns: 1fr; }
+  }
+
+  /* ---------- System (Solution) ---------- */
+  .system {
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: linear-gradient(180deg, var(--bg-1) 0%, var(--bg) 100%);
+    padding: clamp(40px, 5vw, 72px);
+    margin-top: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .system::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 56px 56px;
+    opacity: 0.25;
+    mask-image: radial-gradient(ellipse 50% 70% at 100% 0%, #000, transparent 70%);
+    pointer-events: none;
+  }
+  .system-inner { position: relative; z-index: 2; display: grid; grid-template-columns: 1.1fr 1fr; gap: 60px; align-items: center; }
+  .system-title {
+    font-family: var(--serif);
+    font-size: clamp(36px, 4.8vw, 60px);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .system-title .em { font-style: italic; color: var(--accent); }
+  .system-text { color: var(--ink-2); font-size: 16px; margin-top: 20px; max-width: 50ch; }
+  .system-pillars { display: grid; gap: 14px; }
+  .pillar {
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    gap: 18px;
+    align-items: center;
+    padding: 18px 20px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: color-mix(in oklab, var(--bg-2) 60%, transparent);
+  }
+  .pillar-num {
+    font-family: var(--serif); font-style: italic;
+    font-size: 28px; color: var(--accent);
+    line-height: 1;
+  }
+  .pillar-text strong { display: block; font-weight: 500; font-size: 15px; }
+  .pillar-text small { display: block; font-size: 12px; color: var(--ink-3); margin-top: 3px; }
+  .pillar-arrow { color: var(--ink-3); font-family: var(--mono); }
+  @media (max-width: 980px) {
+    .system-inner { grid-template-columns: 1fr; gap: 40px; }
+  }
+
+  /* ---------- Deliverables ---------- */
+  .delivers {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+    border-left: 1px solid var(--line);
+    border-top: 1px solid var(--line);
+  }
+  .deliver {
+    padding: 36px 28px;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .deliver-no {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.12em;
+  }
+  .deliver h3 {
+    font-family: var(--serif);
+    font-size: 28px;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+  .deliver p { color: var(--ink-3); font-size: 13px; line-height: 1.5; }
+  @media (max-width: 980px) { .delivers { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 600px) { .delivers { grid-template-columns: 1fr; } }
+
+  /* ---------- Process / Speed ---------- */
+  .process {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    margin-top: 48px;
+    border-top: 1px solid var(--line);
+  }
+  .process-step {
+    padding: 36px 28px 36px 0;
+    border-right: 1px solid var(--line);
+    padding-right: 28px;
+    padding-left: 28px;
+    position: relative;
+  }
+  .process-step:last-child { border-right: 0; }
+  .step-day {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.12em;
+    margin-bottom: 18px;
+  }
+  .step-title { font-family: var(--serif); font-size: 24px; line-height: 1.1; margin-bottom: 8px; }
+  .step-text { font-size: 13px; color: var(--ink-3); }
+  .step-marker {
+    position: absolute; top: -5px; left: 28px;
+    width: 9px; height: 9px;
+    background: var(--accent); border-radius: 50%;
+  }
+  @media (max-width: 820px) {
+    .process { grid-template-columns: 1fr; }
+    .process-step { border-right: 0; border-bottom: 1px solid var(--line); }
+    .step-marker { left: 0; }
+  }
+
+  /* ---------- Compare ---------- */
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .compare-card {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 36px;
+    background: var(--bg-1);
+  }
+  .compare-card.before {
+    background: color-mix(in oklab, #2b1414 50%, var(--bg-1));
+    border-color: color-mix(in oklab, #5a2828 70%, var(--line));
+  }
+  .compare-card.after {
+    background: color-mix(in oklab, var(--accent-soft) 60%, var(--bg-1));
+    border-color: color-mix(in oklab, var(--accent) 30%, var(--line));
+  }
+  .compare-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--ink-3);
+    margin-bottom: 18px;
+  }
+  .compare-card.after .compare-tag { color: var(--accent); }
+  .compare h3 {
+    font-family: var(--serif);
+    font-size: 32px;
+    letter-spacing: -0.01em;
+    margin-bottom: 22px;
+    line-height: 1.05;
+  }
+  .compare ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  .compare li {
+    font-size: 15px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+    color: var(--ink-2);
+    display: flex; gap: 14px; align-items: center;
+  }
+  .compare li:first-child { border-top: 0; padding-top: 0; }
+  .check, .cross {
+    width: 16px; height: 16px; flex: 0 0 16px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+  }
+  .check { background: var(--accent); color: #0a0a0c; }
+  .cross { background: color-mix(in oklab, #c45 60%, var(--bg-1)); color: #fff; }
+  @media (max-width: 820px) { .compare { grid-template-columns: 1fr; } }
+
+  /* ---------- Guarantee ---------- */
+  .guarantee {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 40px;
+    align-items: center;
+    padding: 40px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--bg-1);
+    margin-top: 48px;
+  }
+  .seal {
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    border: 1px dashed var(--line-2);
+    display: grid; place-items: center;
+    position: relative;
+    flex: 0 0 120px;
+  }
+  .seal-inner {
+    width: 90px; height: 90px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #0a0a0c;
+    display: grid; place-items: center;
+    text-align: center;
+    font-family: var(--serif);
+    line-height: 0.95;
+  }
+  .seal-inner .num { font-size: 38px; font-style: italic; }
+  .seal-inner .lbl { font-size: 11px; font-family: var(--mono); letter-spacing: 0.1em; text-transform: uppercase; }
+  .guarantee h3 {
+    font-family: var(--serif);
+    font-size: 30px;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+    margin-bottom: 8px;
+  }
+  .guarantee p { color: var(--ink-2); font-size: 15px; max-width: 60ch; }
+  @media (max-width: 820px) {
+    .guarantee { grid-template-columns: 1fr; text-align: left; }
+  }
+
+  /* ---------- Pricing ---------- */
+  .price-card {
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background:
+      radial-gradient(ellipse 80% 100% at 0% 0%, var(--accent-soft), transparent 60%),
+      linear-gradient(180deg, var(--bg-1), var(--bg));
+    padding: clamp(40px, 5vw, 72px);
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 64px;
+    align-items: center;
+  }
+  .price-tag-top {
+    display: inline-flex;
+    gap: 10px; align-items: center;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    border: 1px solid color-mix(in oklab, var(--accent) 40%, transparent);
+    color: var(--accent);
+    font-family: var(--mono); font-size: 11px;
+    letter-spacing: 0.1em; text-transform: uppercase;
+  }
+  .price-headline {
+    font-family: var(--serif);
+    font-size: clamp(34px, 4.4vw, 56px);
+    line-height: 1.02;
+    margin-top: 22px;
+    letter-spacing: -0.02em;
+  }
+  .price-headline .em { font-style: italic; color: var(--accent); }
+  .price-included {
+    margin-top: 28px;
+    display: grid; gap: 10px;
+  }
+  .price-included li {
+    list-style: none;
+    display: flex; gap: 12px; align-items: center;
+    font-size: 14px; color: var(--ink-2);
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--line);
+  }
+  .price-included li::before {
+    content: "✓";
+    color: var(--accent);
+    font-family: var(--serif); font-style: italic;
+    font-size: 18px;
+  }
+  .price-side {
+    border-left: 1px solid var(--line);
+    padding-left: 56px;
+  }
+  .price-anchor {
+    font-family: var(--mono); font-size: 12px; color: var(--ink-3);
+    letter-spacing: 0.06em;
+  }
+  .price-anchor s { color: var(--ink-4); margin-right: 8px; }
+  .price-final {
+    margin-top: 18px;
+    font-family: var(--serif);
+    font-size: clamp(64px, 9vw, 120px);
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+  }
+  .price-final .currency { font-size: 0.4em; color: var(--ink-3); vertical-align: top; margin-right: 8px; font-style: italic; }
+  .price-installments {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--ink-2);
+    margin-top: 8px;
+  }
+  .price-installments .accent { color: var(--accent); }
+  .price-cta { margin-top: 28px; display: flex; flex-direction: column; gap: 12px; }
+  .price-cta .btn-primary { justify-content: center; padding: 18px 22px; font-size: 15px; }
+  .scarcity {
+    font-family: var(--mono); font-size: 11px; color: var(--ink-3);
+    letter-spacing: 0.08em;
+    text-align: center;
+    text-transform: uppercase;
+  }
+  .scarcity .pulse {
+    display: inline-block;
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    margin-right: 8px;
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+  }
+  @media (max-width: 980px) {
+    .price-card { grid-template-columns: 1fr; gap: 40px; }
+    .price-side { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 32px; }
+  }
+
+  /* ---------- Upsell ---------- */
+  .upsell {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    align-items: center;
+    margin-top: 48px;
+  }
+  .upsell-img {
+    aspect-ratio: 4/3;
+    background:
+      repeating-linear-gradient(135deg, var(--bg-2), var(--bg-2) 12px, var(--bg-1) 12px, var(--bg-1) 24px);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    display: grid; place-items: center;
+    color: var(--ink-3);
+    font-family: var(--mono); font-size: 11px;
+    letter-spacing: 0.1em; text-transform: uppercase;
+  }
+  .upsell-tag {
+    font-family: var(--mono); font-size: 11px; color: var(--accent);
+    letter-spacing: 0.12em; text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .upsell h3 {
+    font-family: var(--serif);
+    font-size: clamp(30px, 3.6vw, 44px);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin-bottom: 18px;
+  }
+  .upsell p { color: var(--ink-2); font-size: 15px; margin-bottom: 22px; }
+  .upsell ul { list-style: none; padding: 0; margin: 0 0 22px 0; display: grid; gap: 8px; color: var(--ink-2); font-size: 14px; }
+  .upsell li::before { content: "—"; color: var(--accent); margin-right: 10px; }
+  @media (max-width: 820px) { .upsell { grid-template-columns: 1fr; } }
+
+  /* ---------- Final CTA ---------- */
+  .final {
+    padding: clamp(80px, 10vw, 140px) 0;
+    text-align: center;
+    border-bottom: 1px solid var(--line);
+    position: relative;
+    overflow: hidden;
+  }
+  .final::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 70% at 50% 100%, var(--accent-soft), transparent 60%);
+    pointer-events: none;
+  }
+  .final-inner { position: relative; z-index: 2; }
+  .final-title {
+    font-family: var(--serif);
+    font-size: clamp(44px, 7vw, 96px);
+    line-height: 1;
+    letter-spacing: -0.025em;
+    max-width: 18ch;
+    margin: 0 auto;
+    text-wrap: balance;
+  }
+  .final-title .em { font-style: italic; color: var(--accent); }
+  .final-sub {
+    margin-top: 28px;
+    font-size: 17px;
+    color: var(--ink-2);
+    max-width: 56ch;
+    margin-left: auto; margin-right: auto;
+  }
+  .final-actions {
+    margin-top: 44px;
+    display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;
+  }
+
+  /* ---------- Footer ---------- */
+  footer {
+    padding: 56px 0 48px;
+    color: var(--ink-3);
+    font-size: 13px;
+  }
+  .foot-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 40px;
+    padding-bottom: 40px;
+    border-bottom: 1px solid var(--line);
+  }
+  .foot-brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 600; letter-spacing: 0.18em; }
+  .foot-col h5 { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 14px 0; font-weight: 500; }
+  .foot-col a { display: block; padding: 5px 0; color: var(--ink-3); }
+  .foot-col a:hover { color: var(--ink); }
+  .foot-bottom {
+    padding-top: 24px;
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em;
+  }
+  @media (max-width: 820px) { .foot-grid { grid-template-columns: 1fr 1fr; } }
+
+  /* ---------- Showcase Gallery ---------- */
+  .showcase {
+    margin-top: 56px;
+  }
+  .showcase-tabs {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 16px 0;
+    margin-bottom: 32px;
+  }
+  .show-tab {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 10px 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: transparent;
+  }
+  .show-tab .num { color: var(--ink-4); }
+  .show-tab:hover { color: var(--ink); border-color: var(--line-2); }
+  .show-tab.active {
+    background: var(--accent);
+    color: #0a0a0c;
+    border-color: var(--accent);
+  }
+  .show-tab.active .num { color: rgba(10,10,12,0.6); }
+
+  .show-stage {
+    position: relative;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--bg-1);
+  }
+  .show-stage-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-2);
+  }
+  .show-bar-left { display: flex; align-items: center; gap: 14px; }
+  .show-dots { display: flex; gap: 6px; }
+  .show-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line-2); display: block; }
+  .show-url {
+    font-family: var(--mono); font-size: 11px;
+    color: var(--ink-3); letter-spacing: 0.06em;
+    padding: 5px 14px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg);
+  }
+  .show-url .accent { color: var(--accent); }
+  .show-bar-right {
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--mono); font-size: 10px;
+    color: var(--ink-3); letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .show-fullscreen {
+    color: var(--ink-2);
+    border: 1px solid var(--line-2);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-family: var(--mono); font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    background: transparent;
+  }
+  .show-fullscreen:hover { color: var(--accent); border-color: var(--accent); }
+
+  .show-frame-wrap {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    background: #000;
+    overflow: hidden;
+  }
+  .show-frame {
+    position: absolute;
+    width: 1440px;
+    height: 900px;
+    top: 0; left: 0;
+    transform-origin: top left;
+    border: 0;
+    pointer-events: none;
+    background: #fff;
+  }
+
+  .show-meta {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 32px;
+    align-items: center;
+    padding: 22px 24px;
+    border-top: 1px solid var(--line);
+    background: var(--bg-1);
+  }
+  .show-meta-id {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.12em;
+  }
+  .show-meta-title {
+    font-family: var(--serif);
+    font-size: 22px;
+    line-height: 1.1;
+  }
+  .show-meta-title small {
+    display: block;
+    font-family: var(--sans);
+    font-size: 12px;
+    color: var(--ink-3);
+    margin-top: 4px;
+    letter-spacing: 0;
+  }
+  .show-meta-stats {
+    display: flex; gap: 22px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-3);
+    letter-spacing: 0.08em;
+  }
+  .show-meta-stats span strong {
+    display: block;
+    font-family: var(--serif);
+    font-size: 22px;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    margin-bottom: 2px;
+  }
+
+  /* Fullscreen overlay */
+  .show-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(10,10,12,0.94);
+    backdrop-filter: blur(8px);
+    display: none;
+    flex-direction: column;
+    padding: 40px;
+  }
+  .show-overlay.open { display: flex; }
+  .show-overlay-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 20px;
+    color: var(--ink-2);
+  }
+  .show-overlay-title {
+    font-family: var(--serif);
+    font-size: 22px;
+  }
+  .show-close {
+    color: var(--ink);
+    border: 1px solid var(--line-2);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    background: transparent;
+  }
+  .show-overlay iframe {
+    flex: 1;
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  @media (max-width: 820px) {
+    .show-meta { grid-template-columns: 1fr; gap: 14px; }
+    .show-meta-stats { flex-wrap: wrap; }
+    .show-bar-right { display: none; }
+  }
+
+  /* ---------- Floating WhatsApp ---------- */
+  .wa-float {
+    position: fixed;
+    right: 22px; bottom: 22px;
+    z-index: 100;
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 18px 12px 14px;
+    background: var(--accent);
+    color: #0a0a0c;
+    border-radius: 999px;
+    box-shadow: 0 12px 40px -10px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.15);
+    font-weight: 500;
+    font-size: 14px;
+    transition: transform .2s ease;
+  }
+  .wa-float:hover { transform: translateY(-2px); }
+  .wa-float .ico {
+    width: 28px; height: 28px;
+    background: #0a0a0c;
+    color: var(--accent);
+    border-radius: 50%;
+    display: grid; place-items: center;
+  }
+  .wa-float .ico svg { width: 16px; height: 16px; }
+  .wa-float .label-sm {
+    font-family: var(--mono); font-size: 10px;
+    color: rgba(10,10,12,.7); letter-spacing: 0.08em;
+    text-transform: uppercase;
+    line-height: 1.2;
+    display: block;
+  }
+  .wa-float strong { display: block; line-height: 1.2; }
+  @media (max-width: 600px) {
+    .wa-float .label-sm, .wa-float strong { display: none; }
+    .wa-float { padding: 14px; }
+  }
+
+  /* ---------- Urgency bar ---------- */
+  .urgency {
+    background: var(--accent);
+    color: #0a0a0c;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-align: center;
+    padding: 10px;
+    text-transform: uppercase;
+  }
+  .urgency strong { font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- URGENCY BAR -->
+<div class="urgency">
+  <span class="pulse">●</span> Vagas restritas para Maio · <strong>Apenas 4 contratos novos por semana</strong> · Próxima abertura: <strong>06/05</strong>
+</div>
+
+<!-- NAV -->
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a href="#" class="brand">
+      <span class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M2 4 L12 22 L22 4 L17 4 L12 14 L7 4 Z" fill="currentColor"/>
+        </svg>
+      </span>
+      VERTEX
+    </a>
+    <nav class="nav-links">
+      <a href="#sistema">Sistema</a>
+      <a href="#processo">Processo</a>
+      <a href="#provas">Resultados</a>
+      <a href="#preco">Investimento</a>
+    </nav>
+    <div class="nav-cta">
+      <span class="status-dot"></span>
+      <span class="status-text">3 vagas · Maio</span>
+      <a href="#preco" class="btn btn-ghost" style="padding: 10px 16px; font-size: 13px;">Aplicar</a>
+    </div>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  <div class="wrap hero-inner">
+
+    <div class="hero-meta">
+      <span><span class="status-dot"></span> EST. 2021 · SÃO PAULO</span>
+      <span>SISTEMA INTERNO V.04 · ABERTO PARA POUCOS</span>
+      <span>EDIÇÃO MAIO / 2026</span>
+    </div>
+
+    <h1 class="hero-title">
+      Você não precisa de um <span class="strike">site</span>.<br/>
+      Precisa de uma <span class="em">estrutura</span> que gere clientes.
+    </h1>
+
+    <p class="hero-sub">
+      Em até 4 dias, instalamos no seu negócio o mesmo sistema que empresas grandes pagam dezenas de milhares para ter:
+      website, posicionamento, estrutura de conversão e assessoria estratégica — funcionando como uma máquina, não como uma vitrine.
+    </p>
+
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="#preco">
+        Falar no WhatsApp
+        <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+      </a>
+      <a class="btn btn-ghost" href="#sistema">Ver o sistema</a>
+      <span class="price-tag">
+        <span class="old">R$ 7.800</span>
+        <span class="new">R$ 1.499</span>
+        <span style="color: var(--ink-4);">/ 12x</span>
+      </span>
+    </div>
+
+    <div class="hero-belt">
+      <div class="belt-cell">
+        <div class="belt-num">+<span class="accent">200</span></div>
+        <div class="belt-label">empresas atendidas</div>
+      </div>
+      <div class="belt-cell">
+        <div class="belt-num">R$ <span class="accent">12M</span></div>
+        <div class="belt-label">gerados para clientes</div>
+      </div>
+      <div class="belt-cell">
+        <div class="belt-num"><span class="accent">4</span> dias</div>
+        <div class="belt-label">prazo de entrega</div>
+      </div>
+      <div class="belt-cell">
+        <div class="belt-num"><span class="accent">4.9</span>★</div>
+        <div class="belt-label">avaliação média</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- LOGOS / CLIENTES -->
+<section class="section" style="padding-top: 60px; padding-bottom: 60px;" id="provas">
+  <div class="wrap">
+    <div class="eyebrow">Selecionados · Clientes ativos · 2024 — 2026</div>
+    <div class="logos-band">
+      <div class="logo-cell">Cravado &amp; Co.</div>
+      <div class="logo-cell">Marçal Imobiliária</div>
+      <div class="logo-cell" style="font-style: italic;">Aurum</div>
+      <div class="logo-cell">NORTE / SUL</div>
+      <div class="logo-cell">Studio Halo</div>
+      <div class="logo-cell" style="letter-spacing: 0.2em; font-family: var(--mono); font-size: 14px;">PRATA &amp; FILHOS</div>
+    </div>
+  </div>
+</section>
+
+<!-- BIG STATS -->
+<section class="section" style="padding-top: 0;">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">01 · Resultado</div>
+      <div>
+        <h2 class="section-title">Tudo isso não veio de teoria.<br/><span class="em">Veio de negócios reais.</span></h2>
+        <p class="section-lede">
+          Cada componente do nosso sistema foi instalado, testado e refinado em centenas de operações brasileiras —
+          de clínicas médicas a infoprodutores, de escritórios de advocacia a empresas B2B.
+        </p>
+      </div>
+    </div>
+
+    <div class="stats-massive">
+      <div class="stat-cell">
+        <div class="stat-num">+200<sup>↗</sup></div>
+        <div class="stat-text">empresas brasileiras instaladas no sistema desde 2021.</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-num">R$12M<sup>★</sup></div>
+        <div class="stat-text">em faturamento gerado para clientes através das estruturas Vertex.</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-num">96<sup>%</sup></div>
+        <div class="stat-text">dos clientes mantêm o contrato no segundo trimestre. Não é coincidência.</div>
+      </div>
+    </div>
+
+    <!-- Testimonials -->
+    <div class="testi-grid">
+      <div class="testi">
+        <div class="testi-quote">
+          “Em <span class="em">três semanas</span> o meu site novo sozinho fechou 14 contratos.
+          Antes eu vivia de indicação. Hoje tenho um <span class="em">canal previsível</span>.”
+        </div>
+        <div class="testi-foot">
+          <div class="avatar">RM</div>
+          <div>
+            <div class="testi-name">Rafael Marçal</div>
+            <div class="testi-role">FUNDADOR · MARÇAL IMOB.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="testi" style="padding: 0;">
+        <div class="wa">
+          <div class="wa-head"><span class="dot"></span> WhatsApp · Cliente · 14:32</div>
+          <div class="wa-msg them">Cara, o site tá entregando.</div>
+          <div class="wa-msg them">Fechamos 10 clientes essa semana só pelo formulário 🔥</div>
+          <div class="wa-msg them">Bora subir o segundo funil?</div>
+          <div class="wa-msg">Pode subir. Já preparei.</div>
+          <div class="wa-time">visto há 2 min</div>
+        </div>
+      </div>
+
+      <div class="testi">
+        <div class="testi-quote">
+          “Já tinha gastado <span class="em">R$ 18 mil</span> com agência. A Vertex entregou em 4 dias o que ninguém entregou em 6 meses.”
+        </div>
+        <div class="testi-foot">
+          <div class="avatar">CL</div>
+          <div>
+            <div class="testi-name">Camila Lessa</div>
+            <div class="testi-role">CEO · CLÍNICA AURUM</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SHOWCASE GALLERY -->
+<section class="section" id="showcase">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">02.5 · Portfolio ao vivo</div>
+      <div>
+        <h2 class="section-title">
+          Não falamos de qualidade.<br/>
+          <span class="em">Mostramos.</span>
+        </h2>
+        <p class="section-lede">
+          Abaixo, seis sites reais do nosso portfolio — renderizados ao vivo, dentro desta página.
+          Diferentes nichos, mesma exigência de design. Clique nos nichos abaixo para navegar.
+        </p>
+      </div>
+    </div>
+
+    <div class="showcase">
+      <div class="showcase-tabs" id="showTabs">
+        <button class="show-tab active" data-id="clinica">
+          <span class="num">01</span> Clínica estética
+        </button>
+        <button class="show-tab" data-id="imobiliaria">
+          <span class="num">02</span> Imobiliária high-end
+        </button>
+        <button class="show-tab" data-id="advocacia">
+          <span class="num">03</span> Advocacia empresarial
+        </button>
+        <button class="show-tab" data-id="restaurante">
+          <span class="num">04</span> Restaurante autoral
+        </button>
+        <button class="show-tab" data-id="studio">
+          <span class="num">05</span> Studio criativo
+        </button>
+        <button class="show-tab" data-id="saas">
+          <span class="num">06</span> SaaS B2B
+        </button>
+      </div>
+
+      <div class="show-stage">
+        <div class="show-stage-bar">
+          <div class="show-bar-left">
+            <div class="show-dots"><i></i><i></i><i></i></div>
+            <div class="show-url" id="showUrl">
+              <span class="accent">●</span> &nbsp;aurum<span style="color: var(--ink-4);">.com.br</span>
+            </div>
+          </div>
+          <div class="show-bar-right">
+            <span>RENDERIZADO AO VIVO</span>
+            <button class="show-fullscreen" id="showFullscreen">Abrir em tela cheia ↗</button>
+          </div>
+        </div>
+
+        <div class="show-frame-wrap" id="showFrameWrap">
+          <iframe class="show-frame" id="showFrame" src="showcase/clinica.html" loading="lazy" title="Preview"></iframe>
+        </div>
+
+        <div class="show-meta">
+          <div class="show-meta-id" id="showMetaId">CASE 001 / 06</div>
+          <div class="show-meta-title" id="showMetaTitle">
+            Clínica Aurum
+            <small>Medicina estética premium · Jardins, SP · Entregue em 4 dias</small>
+          </div>
+          <div class="show-meta-stats" id="showMetaStats">
+            <span><strong>+312%</strong> agendamentos</span>
+            <span><strong>3.4s</strong> tempo médio</span>
+            <span><strong>97</strong> Lighthouse</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FULLSCREEN OVERLAY -->
+<div class="show-overlay" id="showOverlay">
+  <div class="show-overlay-bar">
+    <div class="show-overlay-title" id="showOverlayTitle">Clínica Aurum</div>
+    <button class="show-close" id="showClose">Fechar ✕</button>
+  </div>
+  <iframe id="showOverlayFrame" src="" title="Preview tela cheia"></iframe>
+</div>
+
+<script>
+(function(){
+  const data = {
+    clinica:     { src: 'showcase/clinica.html',     url: 'aurum',          domain: '.com.br',     id: 'CASE 001 / 06', title: 'Clínica Aurum',       sub: 'Medicina estética premium · Jardins, SP · Entregue em 4 dias',     stats: [['+312%','agendamentos'],['3.4s','tempo médio'],['97','Lighthouse']] },
+    imobiliaria: { src: 'showcase/imobiliaria.html', url: 'marcalimoveis',  domain: '.com.br',     id: 'CASE 002 / 06', title: 'Marçal Imobiliária',  sub: 'Imóveis de altíssimo padrão · SP · Entregue em 4 dias',           stats: [['+189%','leads qualif.'],['R$ 380M','volume/ano'],['98','Lighthouse']] },
+    advocacia:   { src: 'showcase/advocacia.html',   url: 'pratafilhos',    domain: '.adv.br',     id: 'CASE 003 / 06', title: 'Prata & Filhos',      sub: 'Advocacia empresarial · SP/RJ/BSB · Entregue em 4 dias',           stats: [['+217%','consultas'],['38 anos','de banca'],['96','Lighthouse']] },
+    restaurante: { src: 'showcase/restaurante.html', url: 'cravadoco',      domain: '.com.br',     id: 'CASE 004 / 06', title: 'Cravado & Co.',       sub: 'Cozinha autoral de fogo · Vila Madalena, SP · Entregue em 4 dias', stats: [['100%','reservas/sem'],['1.8s','tempo médio'],['99','Lighthouse']] },
+    studio:      { src: 'showcase/studio.html',      url: 'studiohalo',     domain: '.co',         id: 'CASE 005 / 06', title: 'Studio Halo',         sub: 'Branding & direção criativa · SP/LX/NY · Entregue em 4 dias',      stats: [['+422%','briefs/mês'],['24','projetos ativos'],['98','Lighthouse']] },
+    saas:        { src: 'showcase/saas.html',        url: 'verba',          domain: '.com.br',     id: 'CASE 006 / 06', title: 'Verba',               sub: 'SaaS B2B de cobrança · Operação 100% remota · Entregue em 4 dias',  stats: [['+38%','redução DSO'],['99.99%','uptime'],['100','Lighthouse']] }
+  };
+
+  const frame = document.getElementById('showFrame');
+  const wrap = document.getElementById('showFrameWrap');
+  const url = document.getElementById('showUrl');
+  const metaId = document.getElementById('showMetaId');
+  const metaTitle = document.getElementById('showMetaTitle');
+  const metaStats = document.getElementById('showMetaStats');
+  const tabs = document.querySelectorAll('.show-tab');
+  const overlay = document.getElementById('showOverlay');
+  const overlayFrame = document.getElementById('showOverlayFrame');
+  const overlayTitle = document.getElementById('showOverlayTitle');
+  const overlayClose = document.getElementById('showClose');
+  const fullscreenBtn = document.getElementById('showFullscreen');
+
+  let current = 'clinica';
+
+  function fitFrame(){
+    const w = wrap.clientWidth;
+    const scale = w / 1440;
+    frame.style.transform = 'scale(' + scale + ')';
+    frame.style.width = '1440px';
+    frame.style.height = (wrap.clientHeight / scale) + 'px';
+  }
+
+  function setCase(id){
+    const d = data[id];
+    if (!d) return;
+    current = id;
+    frame.src = d.src;
+    url.innerHTML = '<span class="accent">●</span> &nbsp;' + d.url + '<span style="color: var(--ink-4);">' + d.domain + '</span>';
+    metaId.textContent = d.id;
+    metaTitle.innerHTML = d.title + '<small>' + d.sub + '</small>';
+    metaStats.innerHTML = d.stats.map(s => '<span><strong>' + s[0] + '</strong> ' + s[1] + '</span>').join('');
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.id === id));
+    setTimeout(fitFrame, 100);
+  }
+
+  tabs.forEach(t => t.addEventListener('click', () => setCase(t.dataset.id)));
+
+  fullscreenBtn.addEventListener('click', () => {
+    const d = data[current];
+    overlayFrame.src = d.src;
+    overlayTitle.textContent = d.title;
+    overlay.classList.add('open');
+  });
+  overlayClose.addEventListener('click', () => {
+    overlay.classList.remove('open');
+    overlayFrame.src = '';
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && overlay.classList.contains('open')) {
+      overlay.classList.remove('open');
+      overlayFrame.src = '';
+    }
+  });
+
+  window.addEventListener('resize', fitFrame);
+  window.addEventListener('load', fitFrame);
+  fitFrame();
+})();
+</script>
+
+<!-- PROBLEMA -->
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">02 · Diagnóstico</div>
+      <div>
+        <h2 class="section-title">
+          Você não tem um problema de <span class="em">site</span>.<br/>
+          Tem um problema de <span class="em">estrutura</span>.
+        </h2>
+        <p class="section-lede">
+          Todo dia que você opera sem uma estrutura que converte, você está perdendo dinheiro — e o pior: nem está sabendo quanto.
+        </p>
+      </div>
+    </div>
+
+    <div class="problems">
+      <div class="problem">
+        <div class="problem-num">P/01</div>
+        <div class="problem-x"></div>
+        <div class="problem-body">
+          <h3>Site bonito, zero cliente.</h3>
+          <p>Site que parece um cartão de visitas digital. Não posiciona, não convence, não converte. Só ocupa espaço.</p>
+        </div>
+      </div>
+      <div class="problem">
+        <div class="problem-num">P/02</div>
+        <div class="problem-x"></div>
+        <div class="problem-body">
+          <h3>Aparência amadora.</h3>
+          <p>O cliente abre seu site e em 3 segundos decide: amador. Você nem teve chance de mostrar quem é.</p>
+        </div>
+      </div>
+      <div class="problem">
+        <div class="problem-num">P/03</div>
+        <div class="problem-x"></div>
+        <div class="problem-body">
+          <h3>Refém de indicação.</h3>
+          <p>Mês bom, mês ruim. Sem previsibilidade. Sem máquina. Operando no improviso enquanto concorrentes médios crescem.</p>
+        </div>
+      </div>
+      <div class="problem">
+        <div class="problem-num">P/04</div>
+        <div class="problem-x"></div>
+        <div class="problem-body">
+          <h3>Posicionamento confuso.</h3>
+          <p>Você tenta explicar tudo e acaba não dizendo nada. O cliente sai sem entender por que pagar você e não o concorrente.</p>
+        </div>
+      </div>
+      <div class="problem">
+        <div class="problem-num">P/05</div>
+        <div class="problem-x"></div>
+        <div class="problem-body">
+          <h3>Tráfego que vaza.</h3>
+          <p>Você paga anúncio, traz visita, e o site não captura. Cada visita que sai sem virar lead é dinheiro queimado.</p>
+        </div>
+      </div>
+      <div class="problem">
+        <div class="problem-num">P/06</div>
+        <div class="problem-x"></div>
+        <div class="problem-body">
+          <h3>Crescimento parado.</h3>
+          <p>Faturamento estagnado há 6, 12, 24 meses. Não é falta de trabalho — é falta de uma estrutura que escale.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SISTEMA / SOLUÇÃO -->
+<section class="section" id="sistema">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">03 · Solução</div>
+      <div>
+        <h2 class="section-title">
+          Apresentamos o <span class="em">Sistema Vertex</span> de Crescimento.
+        </h2>
+        <p class="section-lede">
+          Não é um site. Não é uma agência. É um sistema interno — antes restrito a poucos clientes — que instala em até 4 dias os 4 pilares de uma operação que gera cliente sozinha.
+        </p>
+      </div>
+    </div>
+
+    <div class="system">
+      <div class="system-inner">
+        <div>
+          <h3 class="system-title">Quatro pilares.<br/><span class="em">Uma máquina.</span></h3>
+          <p class="system-text">
+            Não vendemos peças soltas. Cada componente é desenhado para reforçar o próximo. Quando os quatro estão no lugar, seu negócio para de depender de sorte.
+          </p>
+        </div>
+
+        <div class="system-pillars">
+          <div class="pillar">
+            <div class="pillar-num">i.</div>
+            <div class="pillar-text">
+              <strong>Website premium</strong>
+              <small>arquitetura editorial · design de elite · mobile-first</small>
+            </div>
+            <div class="pillar-arrow">→</div>
+          </div>
+          <div class="pillar">
+            <div class="pillar-num">ii.</div>
+            <div class="pillar-text">
+              <strong>Posicionamento estratégico</strong>
+              <small>nicho, dor, promessa, prova — destrinchados</small>
+            </div>
+            <div class="pillar-arrow">→</div>
+          </div>
+          <div class="pillar">
+            <div class="pillar-num">iii.</div>
+            <div class="pillar-text">
+              <strong>Estrutura de conversão</strong>
+              <small>funil, CTAs, ancoragens, prova social</small>
+            </div>
+            <div class="pillar-arrow">→</div>
+          </div>
+          <div class="pillar">
+            <div class="pillar-num">iv.</div>
+            <div class="pillar-text">
+              <strong>Assessoria contínua</strong>
+              <small>ajustes baseados em performance real</small>
+            </div>
+            <div class="pillar-arrow">→</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- O QUE VOCÊ RECEBE -->
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">04 · Entregáveis</div>
+      <div>
+        <h2 class="section-title">
+          O que entra <span class="em">no contrato</span>.
+        </h2>
+        <p class="section-lede">
+          Sem pegadinha, sem upgrade, sem surpresa de fatura. Tudo abaixo está incluído no investimento de R$ 1.499.
+        </p>
+      </div>
+    </div>
+
+    <div class="delivers">
+      <div class="deliver">
+        <div>
+          <div class="deliver-no">001 / WEBSITE</div>
+          <h3>Website completo, premium, em código próprio.</h3>
+        </div>
+        <p>Performance acima de 95 no Lighthouse. Hospedagem, domínio, SSL e e-mail incluídos no primeiro ano.</p>
+      </div>
+      <div class="deliver">
+        <div>
+          <div class="deliver-no">002 / VENDAS</div>
+          <h3>Estrutura de vendas com copy que converte.</h3>
+        </div>
+        <p>Headline, subheadlines, ancoragens, objeções e CTAs estrategicamente posicionados.</p>
+      </div>
+      <div class="deliver">
+        <div>
+          <div class="deliver-no">003 / SEO</div>
+          <h3>SEO técnico inicial e schema configurado.</h3>
+        </div>
+        <p>Meta tags, sitemap, robots, dados estruturados, integração GA4 e Search Console prontos no go-live.</p>
+      </div>
+      <div class="deliver">
+        <div>
+          <div class="deliver-no">004 / PROVA</div>
+          <h3>Sistema de prova social embutido.</h3>
+        </div>
+        <p>Captação, curadoria e exibição de depoimentos, resultados e cases — para não depender de promessa vazia.</p>
+      </div>
+      <div class="deliver">
+        <div>
+          <div class="deliver-no">005 / LEGAL</div>
+          <h3>Páginas legais e LGPD em conformidade.</h3>
+        </div>
+        <p>Termos de uso, política de privacidade e cookies. Pronto para escalar com tráfego pago sem dor de cabeça.</p>
+      </div>
+      <div class="deliver">
+        <div>
+          <div class="deliver-no">006 / DESIGN</div>
+          <h3>Design premium, autoral, mobile-first.</h3>
+        </div>
+        <p>Tipografia editorial, hierarquia clara, micro-interações. O cliente sente autoridade antes de ler a primeira linha.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DIFERENCIAL + PROCESSO -->
+<section class="section" id="processo">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">05 · Método</div>
+      <div>
+        <h2 class="section-title">
+          A gente <span class="em">não executa qualquer coisa.</span>
+        </h2>
+        <p class="section-lede">
+          Antes de qualquer linha de design, estudamos o nicho. Mapeamos o cliente final. Refinamos a estratégia até ela
+          fazer sentido no seu mercado real — não num PDF bonito.
+        </p>
+      </div>
+    </div>
+
+    <div class="process">
+      <div class="process-step">
+        <span class="step-marker"></span>
+        <div class="step-day">DIA 01 · IMERSÃO</div>
+        <h3 class="step-title">Diagnóstico estratégico.</h3>
+        <p class="step-text">Estudo de nicho, concorrência, mapeamento da promessa, dor e prova. Tudo documentado.</p>
+      </div>
+      <div class="process-step">
+        <span class="step-marker"></span>
+        <div class="step-day">DIA 02 · ESTRUTURA</div>
+        <h3 class="step-title">Arquitetura e copy.</h3>
+        <p class="step-text">Wireframe estratégico, copy de conversão, ancoragens, hierarquia. O esqueleto da máquina.</p>
+      </div>
+      <div class="process-step">
+        <span class="step-marker"></span>
+        <div class="step-day">DIA 03 · DESIGN</div>
+        <h3 class="step-title">Design e desenvolvimento.</h3>
+        <p class="step-text">Visual premium, mobile-first, código próprio, integrações, performance acima de 95.</p>
+      </div>
+      <div class="process-step">
+        <span class="step-marker"></span>
+        <div class="step-day">DIA 04 · GO-LIVE</div>
+        <h3 class="step-title">Lançamento e ajuste.</h3>
+        <p class="step-text">Site no ar, métricas configuradas, primeiros leads chegando. Acompanhamento ativo.</p>
+      </div>
+    </div>
+
+    <!-- Garantia -->
+    <div class="guarantee">
+      <div class="seal">
+        <div class="seal-inner">
+          <div class="num">04</div>
+          <div class="lbl">DIAS</div>
+        </div>
+      </div>
+      <div>
+        <h3>Entregamos em até 4 dias — ou devolvemos seu dinheiro.</h3>
+        <p>
+          Garantia incondicional. Se não entregarmos o sistema completo no prazo combinado, seu investimento volta integral
+          para sua conta. Sem perguntas, sem letras miúdas. Você tem zero risco. Nós, todo o compromisso.
+        </p>
+      </div>
+      <a class="btn btn-primary" href="#preco">
+        Quero começar
+        <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ANTES / DEPOIS -->
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">06 · Transformação</div>
+      <div>
+        <h2 class="section-title">
+          Como o seu negócio <span class="em">opera depois.</span>
+        </h2>
+        <p class="section-lede">
+          A diferença entre operar no improviso e operar como uma empresa de verdade. É essa a fronteira que a Vertex te ajuda a atravessar.
+        </p>
+      </div>
+    </div>
+
+    <div class="compare">
+      <div class="compare-card before">
+        <div class="compare-tag">↘ ANTES</div>
+        <h3>Operação amadora.</h3>
+        <ul>
+          <li><span class="cross">×</span> Site genérico, sem alma, sem conversão</li>
+          <li><span class="cross">×</span> Cliente vem só por indicação</li>
+          <li><span class="cross">×</span> Tráfego pago vaza, leads não chegam</li>
+          <li><span class="cross">×</span> Posicionamento confuso, copy fraca</li>
+          <li><span class="cross">×</span> Faturamento estagnado, sem previsibilidade</li>
+          <li><span class="cross">×</span> Você compete por preço, não por valor</li>
+        </ul>
+      </div>
+      <div class="compare-card after">
+        <div class="compare-tag">↗ DEPOIS</div>
+        <h3>Operação profissional.</h3>
+        <ul>
+          <li><span class="check">✓</span> Site que vende sozinho, 24/7</li>
+          <li><span class="check">✓</span> Canal previsível e escalável de leads</li>
+          <li><span class="check">✓</span> Tráfego pago com retorno mensurado</li>
+          <li><span class="check">✓</span> Posicionamento de autoridade no nicho</li>
+          <li><span class="check">✓</span> Crescimento mês após mês, com dado</li>
+          <li><span class="check">✓</span> Você dita o preço — e o cliente paga</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PREÇO -->
+<section class="section" id="preco">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">07 · Investimento</div>
+      <div>
+        <h2 class="section-title">
+          Para empresas que entendem <span class="em">o que vale a pena</span>.
+        </h2>
+        <p class="section-lede">
+          Esse é o mesmo sistema que entregamos para empresas que normalmente investiriam de R$ 15 a R$ 40 mil em uma consultoria estratégica.
+          Por uma janela específica, abrimos o acesso direto.
+        </p>
+      </div>
+    </div>
+
+    <div class="price-card">
+      <div>
+        <span class="price-tag-top">● Acesso direto · Sem intermediário</span>
+        <h3 class="price-headline">
+          Sistema Vertex completo + <span class="em">assessoria estratégica</span> incluída.
+        </h3>
+        <ul class="price-included">
+          <li>Website premium com copy de conversão</li>
+          <li>Diagnóstico de nicho + posicionamento estratégico</li>
+          <li>Estrutura de conversão (funil, CTAs, prova social)</li>
+          <li>SEO técnico, LGPD, métricas configuradas</li>
+          <li><strong style="color: var(--accent); font-weight: 500;">Bônus: assessoria estratégica completa</strong></li>
+          <li>Garantia de entrega em 4 dias ou devolução integral</li>
+        </ul>
+      </div>
+
+      <div class="price-side">
+        <div class="price-anchor">
+          Valor real de mercado: <s>R$ 7.800</s> · Hoje:
+        </div>
+        <div class="price-final">
+          <span class="currency">R$</span>1.499
+        </div>
+        <div class="price-installments">
+          ou <span class="accent">12x de R$ 124,92</span> sem juros
+        </div>
+
+        <div class="price-cta">
+          <a class="btn btn-primary" href="https://wa.me/5511999999999?text=Olá%2C%20vim%20pelo%20site%20da%20Vertex">
+            Falar no WhatsApp agora
+            <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+          </a>
+          <div class="scarcity">
+            <span class="pulse"></span> 3 vagas restantes · Maio
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upsell -->
+    <div class="upsell">
+      <div class="upsell-img">
+        <span>[ MOCKUP · MANUAL DE MARCA ]</span>
+      </div>
+      <div>
+        <div class="upsell-tag">+ ADICIONAL OPCIONAL</div>
+        <h3>Manual de Marca Vertex.</h3>
+        <p>
+          Para quem quer ir além da estrutura web e construir uma marca de fato.
+          Um sistema completo de identidade — pronto para ser aplicado em qualquer ponto de contato.
+        </p>
+        <ul>
+          <li>Logo principal + variações + assinaturas</li>
+          <li>Sistema de cor, tipografia e grid</li>
+          <li>Posicionamento verbal e tom de voz</li>
+          <li>Aplicações: cartão, e-mail, redes, embalagem</li>
+        </ul>
+        <a class="btn btn-ghost" href="#">Saber mais →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section class="final">
+  <div class="wrap final-inner">
+    <div class="eyebrow" style="justify-content: center; margin-bottom: 24px;">Última chamada · Maio / 2026</div>
+    <h2 class="final-title">
+      Daqui a 30 dias, seu negócio está <span class="em">igual</span> — ou está <span class="em">faturando.</span>
+    </h2>
+    <p class="final-sub">
+      Você sabe que está deixando dinheiro na mesa todos os dias que opera sem uma estrutura que converte.
+      A Vertex resolve isso em 4 dias. A pergunta não é "se" — é "quanto tempo mais você vai esperar".
+    </p>
+    <div class="final-actions">
+      <a class="btn btn-primary" href="https://wa.me/5511999999999?text=Olá%2C%20quero%20entrar%20para%20o%20sistema%20Vertex" style="padding: 20px 28px; font-size: 16px;">
+        Falar com nosso time no WhatsApp
+        <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+      </a>
+      <a class="btn btn-ghost" href="#sistema" style="padding: 20px 28px; font-size: 16px;">Revisar o sistema</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="foot-brand">
+          <span class="brand-mark" style="color: var(--accent);">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M2 4 L12 22 L22 4 L17 4 L12 14 L7 4 Z" fill="currentColor"/>
+            </svg>
+          </span>
+          VERTEX
+        </div>
+        <p style="margin-top: 18px; max-width: 36ch; font-size: 13px;">
+          Sistema interno de crescimento aberto a um número limitado de empresas brasileiras todo mês.
+          Operamos onde a maioria não chega.
+        </p>
+      </div>
+      <div class="foot-col">
+        <h5>Sistema</h5>
+        <a href="#sistema">Visão geral</a>
+        <a href="#processo">Processo</a>
+        <a href="#preco">Investimento</a>
+      </div>
+      <div class="foot-col">
+        <h5>Resultados</h5>
+        <a href="#provas">Cases</a>
+        <a href="#provas">Depoimentos</a>
+        <a href="#preco">Garantia</a>
+      </div>
+      <div class="foot-col">
+        <h5>Contato</h5>
+        <a href="https://wa.me/5511999999999">WhatsApp</a>
+        <a href="mailto:contato@vertex.com.br">contato@vertex.com.br</a>
+        <a href="#">Instagram</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© VERTEX · 2021–2026 · TODOS OS DIREITOS RESERVADOS</span>
+      <span>SÃO PAULO · BRASIL</span>
+    </div>
+  </div>
+</footer>
+
+<!-- FLOATING WHATSAPP -->
+<a class="wa-float" href="https://wa.me/5511999999999?text=Olá%2C%20quero%20saber%20mais%20da%20Vertex" target="_blank" rel="noopener">
+  <span class="ico">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 6.3A7.85 7.85 0 0 0 12.05 4 7.94 7.94 0 0 0 5.18 16.13L4 20l3.95-1.16A7.94 7.94 0 0 0 20 12a7.85 7.85 0 0 0-2.4-5.7Zm-5.55 12.2a6.6 6.6 0 0 1-3.36-.92l-.24-.14-2.34.69.7-2.28-.16-.25a6.6 6.6 0 0 1 10.32-8.07 6.5 6.5 0 0 1 1.93 4.65 6.6 6.6 0 0 1-6.85 6.32Zm3.62-4.94c-.2-.1-1.18-.58-1.36-.65s-.32-.1-.45.1-.51.65-.63.78-.23.15-.43.05a5.4 5.4 0 0 1-2.7-2.36c-.2-.35.2-.32.59-1.07a.36.36 0 0 0 0-.34c-.05-.1-.45-1.08-.62-1.48s-.33-.34-.45-.34h-.39a.74.74 0 0 0-.54.25 2.27 2.27 0 0 0-.7 1.68 3.93 3.93 0 0 0 .82 2.08 9 9 0 0 0 3.45 3.05c.48.21.86.34 1.15.43a2.79 2.79 0 0 0 1.27.08 2.07 2.07 0 0 0 1.36-.96 1.68 1.68 0 0 0 .12-.96c-.05-.1-.18-.16-.38-.26Z"/></svg>
+  </span>
+  <div>
+    <span class="label-sm">RESPOSTA EM MINUTOS</span>
+    <strong>Falar agora</strong>
+  </div>
+</a>
+
+</body>
+</html>
